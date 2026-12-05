@@ -4,15 +4,19 @@
 <%= render "dataentry_commons_data_container", hide_action: (hide_action rescue true)%>
 
 <%= render "dataentry_commons_data_action" %>
+<%# barcodeScannedFailure and the data action open it: without it a rejected scan threw and left the field disabled. %>
+<%= render "rails_admin/main/modal_interaction" %>
 <script>
     var code;
+    // The barcode of the last scan sent: the field is cleared once its answer arrives.
+    var lastBarcode;
     var returnedData;
     var additionalData = {};
     var disableKeyManagement = false;
     var cleanBarcode = true;
 
     function resetInfo() {
-        returnedData = code = undefined;
+        returnedData = code = lastBarcode = undefined;
         $("#data-info").empty().hide();
         $("#data-content").empty().hide();
         <%-unless (hide_action rescue true)%>
@@ -76,10 +80,11 @@
     // Operation on barcode scan
     function sendFunction() {
         code = $('#barcode');
+        lastBarcode = code.val();
         code.prop('disabled', true);
         $(this).button('loading');
         $.get('<%=rails_admin.send("#{action_name}_path")%>', {
-            barcode: code.val(),
+            barcode: lastBarcode,
             parameters: additionalData
         }).then(barcodeScannedSuccess).done(barcodeScannedThen).fail(barcodeScannedFailure);
     }
