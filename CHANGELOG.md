@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.0.4
+
+Scan screen (`higher_level/barcode_simple_scan`, used by thecore_spot_check_items' Check items and
+thecore_tracker_tracks' Follow tracks):
+
+- Keyboard mode: the barcode field is cleared once a scan's answer arrives (`cleanBarcode`); before,
+  the next scan was appended to the previous barcode and the server received both. The data action
+  posts the barcode of the last scan, not the cleared field.
+- The partial renders the modal it uses (`rails_admin/main/modal_interaction`, now rendered once per
+  page even if the screen renders it too): on a screen without it, a rejected scan threw
+  `openModal is not defined`, showed no error and left the field disabled.
+- `openModal` replaces the buttons' click handlers instead of adding one more at each opening, and
+  hides a button the call does not ask for.
+- WebSocket mode: a message that is not a scan is ignored instead of throwing; the data action no
+  longer references keyboard capture, which exists only in keyboard mode.
+
 ## 3.0.3
 
 - Fix: the English `ask_yes` label loaded as the boolean `true` (bare YAML `Yes`); it is now the string "Yes".
