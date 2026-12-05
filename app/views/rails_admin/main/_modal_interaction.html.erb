@@ -1,3 +1,7 @@
+<%# Rendered once per page: higher_level/barcode_simple_scan renders it (its error path calls openModal),
+    and screens written before that (thecore_tracker_tracks' follow_tracks) still render it themselves. %>
+<%- unless @thecore_modal_interaction_rendered -%>
+<%- @thecore_modal_interaction_rendered = true -%>
 <div id="modal-interaction" class="modal fade" tabindex="-1" role="dialog">
   <div class="modal-dialog" role="document">
     <div class="modal-content">
@@ -23,15 +27,23 @@
   function openModal(title, message, buttonPrimary, buttonSecondary) {
     $('#modal-interaction-label').html(title);
     $('#modal-interaction-body').html(message);
+    // The modal can be closed by its X or a data-bs-dismiss button without closeModal(): drop the
+    // previous handlers here, or each reopening adds one more and a click runs them all.
+    $('#modal-interaction-primary').off('click');
+    $('#modal-interaction-secondary').off('click');
     if (buttonPrimary != null) {
       $('#modal-interaction-primary').html(buttonPrimary.lbl);
       $('#modal-interaction-primary').on('click', buttonPrimary.func);
       $('#modal-interaction-primary').show();
+    } else {
+      $('#modal-interaction-primary').hide();
     }
     if (buttonSecondary != null) {
       $('#modal-interaction-secondary').html(buttonSecondary.lbl);
       $('#modal-interaction-secondary').on('click', buttonSecondary.func);
       $('#modal-interaction-secondary').show();
+    } else {
+      $('#modal-interaction-secondary').hide();
     }
     (buttonPrimary != null || buttonSecondary != null) ? $("#modal-interaction-footer").show() : $("#modal-interaction-footer").hide();
     $('#modal-interaction').modal('show');
@@ -49,3 +61,4 @@
     $('#modal-interaction-secondary').off();
   }
 </script>
+<%- end -%>

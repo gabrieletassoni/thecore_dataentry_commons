@@ -2,7 +2,9 @@
   function resetCurrentBtn() {
     $("#send").button('reset');
     $("#barcode").prop('disabled', false);
-    if (cleanBarcode) $("#barcode").empty();
+    // An <input> has no children: .empty() never cleared it, so in keyboard mode the next scan
+    // was appended to the previous barcode. The data action posts lastBarcode, not the field.
+    if (cleanBarcode) $("#barcode").val("");
     // sendMessageToServer(msg_input_plugin_enable); clickedBtn = code = null;
   }
 </script>

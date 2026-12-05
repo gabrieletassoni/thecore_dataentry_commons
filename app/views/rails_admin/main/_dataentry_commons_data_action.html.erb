@@ -27,7 +27,7 @@ var dataAction = {
         $(this).button('loading');
         this.before();
         $.post('<%=rails_admin.send("#{action_name}_path")%>', {
-            barcode: code.val(),
+            barcode: (lastBarcode !== undefined ? lastBarcode : code.val()),
             parameters: additionalData,
             what_to_do: "data-action",
             data: returnedData
@@ -35,7 +35,9 @@ var dataAction = {
     },
     
     init: function() {
-        $(window).off('keydown', manageScannedKeystrokes);
+        // manageScannedKeystrokes exists only in keyboard mode (_kp): in WebSocket mode referencing it
+        // threw and stopped the page setup, so the send button was never wired.
+        if (typeof manageScannedKeystrokes === "function") $(window).off('keydown', manageScannedKeystrokes);
         let dataActionHtml = $([
             '<div class="row" id="data-action-container">',
             '   <button id="data-action" onclick="dataAction.run(); return false;" class="btn btn-danger col-lg-12" data-loading-text="<i class=\'fa fa-spinner fa-spin \'></i> <%=t :loading %>"><%=t "barcode.action.name"%></button>',
@@ -48,7 +50,7 @@ var dataAction = {
     dispose: function() {
         $("#data-action-container").remove();
         $(window).off('keydown');
-        $(window).on('keydown', manageScannedKeystrokes);
+        if (typeof manageScannedKeystrokes === "function") $(window).on('keydown', manageScannedKeystrokes);
     }
 }
 </script>
