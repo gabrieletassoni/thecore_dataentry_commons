@@ -1,0 +1,6 @@
+# Coverage floor (percent) of the ATOM CI line's test job: CI fails below it. Set at the coverage
+# measured by CI when thecore_dataentry_commons joined the line (#1, 2026-12-10: line 75.00, 6 of 8
+# Ruby lines; the gem is mostly ERB partials, which SimpleCov does not count). Branch is 0.0: the
+# Ruby code has no branches. Raise it by hand after each Behaviour inventory seam lands, never lower it.
+line: 75.0
+branch: 0.0
