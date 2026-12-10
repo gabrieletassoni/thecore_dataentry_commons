@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.0.5
+
+On the ATOM test standard (thecore#43, #1); no change in behaviour.
+
+- CI is the ATOM CI line `atom-ci/v3` (`.github/workflows/gempush.yml` is only its caller): lint,
+  Dummy app tests with a coverage floor, gem SBOM (attached to the GitHub release), brakeman,
+  bundler-audit and a blocking licence gate at every push, release and nightly.
+- Gemspec: requires `rails >= 8.1, < 8.2`; the Gemfile no longer pins Rails.
+- rubocop inherits the line's base, with the offences of 2026-12-10 frozen in `.rubocop_todo.yml`.
+- `docs/BEHAVIOUR_INVENTORY.md`: header and seam index; no optional integration to classify.
+
 ## 3.0.4
 
 Scan screen (`higher_level/barcode_simple_scan`, used by thecore_spot_check_items' Check items and
