@@ -20,6 +20,7 @@ Gem::Specification.new do |spec|
     Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md", "CHANGELOG.md"]
   end
 
+  spec.add_dependency "rails", ">= 8.1", "< 8.2"
   spec.add_dependency "thecore_ui_rails_admin", "~> 3.0"
   spec.add_dependency "browser", "~> 4.1"
 end

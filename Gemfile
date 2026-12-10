@@ -1,12 +1,10 @@
 source "https://rubygems.org"
 
-# Specify your gem's dependencies in thecore_dataentry_commons.gemspec
+# Runtime dependencies (Rails included) live only in thecore_dataentry_commons.gemspec (thecore ADR
+# 0012): the Dummy app (test/dummy) declares only this ATOM, so a missing one shows up as a gemspec bug.
 gemspec
 
-# Test suite: a dummy app (test/dummy) on PostgreSQL only, never SQLite. The gemspec declares no
-# Rails dependency (host apps bring it through thecore_ui_rails_admin), so the suite pins the Rails
-# line it is tested against: Rails 8.1, like every release/3 host (thecore#41).
-gem "rails", "~> 8.1", ">= 8.1.4.1"
+# Dev/test only. The suite runs on PostgreSQL, never SQLite, and never on a real Redis.
 gem "pg", "~> 1.1"
 # Rails' test runner breaks on minitest 6.
 gem "minitest", "~> 5.25"

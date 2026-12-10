@@ -541,3 +541,6 @@ ASALocalRun/
 
 
 # End of https://www.gitignore.io/api/osx,ruby,linux,rails,windows,sublimetext,visualstudio,visualstudiocode
+
+# RuboCop: the ATOM CI line base, downloaded by rubocop from inherit_from.
+.rubocop-https*
