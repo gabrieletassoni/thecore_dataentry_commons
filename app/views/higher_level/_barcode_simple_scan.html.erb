@@ -39,17 +39,19 @@
         resetInfo();
     }
 
+    // The scanned barcode is text, never markup (DEC-004): a label may encode any ASCII.
     function contentHtmlString(data){
-        return $("<span>" + data.barcode + "</span>");
+        return $("<span>").text(data.barcode);
     }
 
     function barcodeScannedSuccess(data, status) {
         returnedData = data;
-        if(disableKeyManagement)
-            $(window).off('keydown');
+        if(disableKeyManagement && typeof manageScannedKeystrokes === "function")
+            $(window).off('keydown', manageScannedKeystrokes);
         // Cleaning up
         $("#data-content").empty().hide();
-        // Setting info already formatted from the controller
+        // info is HTML formatted by the caller's controller, which must escape what it echoes
+        // (DEC-004)
         $("#data-info").html(data.info);
         // Setting returned content
         var appended = contentHtmlString(data).appendTo("#data-content");
@@ -89,6 +91,11 @@
         }).then(barcodeScannedSuccess).done(barcodeScannedThen).fail(barcodeScannedFailure);
     }
 
+    // Once per visit of this page (DEC-008): with Turbo Drive a listener added here would also run
+    // on every later page. Leaving the page drops the send handler.
+    document.addEventListener("turbo:before-visit", function () {
+        $('#send').off('click', sendFunction);
+    }, { once: true });
     document.addEventListener("turbo:load", function (event) {
         console.log("Inside Barcode Simple Scan Debug");
         <%-unless (hide_action rescue true)%>
@@ -102,7 +109,7 @@
 
         // Starting with a clean interface
         resetInfo();
-    });
+    }, { once: true });
 </script>
 
 <%= render "dataentry_commons_input_group_logic", start_disabled: (start_disabled rescue false) %>
