@@ -8,6 +8,7 @@ ActiveRecord::Migrator.migrations_paths = Rails.application.paths["db/migrate"].
 ActiveRecord::Tasks::DatabaseTasks.migrate
 require "rails/test_help"
 require_relative "support/junit_report"
+require_relative "support/scan_rendering"
 
 class ActiveSupport::TestCase
   # Settings memoizes namespaces per process: start every test from an empty cache, so a value

@@ -1,48 +1,60 @@
-require "test_helper"
+# frozen_string_literal: true
 
-# rails_admin/main/_barcode_scan_mode_detection picks how barcodes arrive: "ws" (DataWedge
-# WebSocket) on an Android mobile browser when the scan mode setting is "auto", "kp" (keyboard
-# emulation) on any other browser, or the mode the setting forces.
+require 'test_helper'
+
+# rails_admin/main/_barcode_scan_mode_detection (ThecoreDataentryCommons.scan_mode) picks how
+# barcodes arrive: "ws" (DataWedge WebSocket) or "kp" (keyboard emulation).
 class ScanModeDetectionTest < ActiveSupport::TestCase
-  ANDROID_MOBILE = "Mozilla/5.0 (Linux; Android 11; TC52) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36".freeze
-  DESKTOP = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36".freeze
+  include ScanRendering
 
-  # Renders the detection partial and then the input group, which shows the WebSocket connection
-  # badge only in "ws" mode; the detected type is printed between markers.
-  TEMPLATE = <<~ERB.freeze
+  TABLET = 'Mozilla/5.0 (Linux; Android 11; ET51) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+  IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ' \
+           'Version/17.0 Mobile/15E148 Safari/604.1'
+  AGENTS = [ANDROID_MOBILE, TABLET, IPHONE, DESKTOP, ''].freeze
+
+  TEMPLATE = <<~ERB
     <%= render "rails_admin/main/barcode_scan_mode_detection" %>[type:<%= @type %>]
     <%= render "rails_admin/main/dataentry_commons_input_group" %>
   ERB
 
-  def render_for(user_agent)
-    ActionController::Base.renderer.new("HTTP_USER_AGENT" => user_agent).render(inline: TEMPLATE)
+  def detected(mode, user_agent)
+    render_page(TEMPLATE, mode: mode, user_agent: user_agent)[/\[type:(\w*)\]/, 1]
   end
 
-  def detected_type(html)
-    html[/\[type:(\w*)\]/, 1]
+  test 'DEC-009 auto uses the WebSocket only on an Android mobile browser' do
+    assert_equal 'ws', detected('auto', ANDROID_MOBILE)
+    assert_includes render_page(TEMPLATE, mode: 'auto', user_agent: ANDROID_MOBILE), 'id="connection"'
+    [TABLET, IPHONE, DESKTOP, ''].each { |agent| assert_equal 'kp', detected('auto', agent), agent }
   end
 
-  test "auto mode uses the WebSocket on an Android mobile browser" do
-    Settings.datawedge_scan_mode = "auto"
-    html = render_for(ANDROID_MOBILE)
-
-    assert_equal "ws", detected_type(html)
-    assert_includes html, 'id="connection"'
+  test 'DEC-010 a forced mode wins for every browser' do
+    AGENTS.each do |agent|
+      assert_equal 'kp', detected('kp', agent)
+      assert_equal 'ws', detected('ws', agent)
+    end
   end
 
-  test "auto mode uses keyboard emulation on a desktop browser" do
-    Settings.datawedge_scan_mode = "auto"
-    html = render_for(DESKTOP)
-
-    assert_equal "kp", detected_type(html)
-    assert_not_includes html, 'id="connection"'
+  test 'DEC-011 no setting or a blank one means keyboard' do
+    assert_equal 'kp', detected('', DESKTOP)
+    ThecoreSettings::Setting.where(ns: 'main', key: 'datawedge_scan_mode').delete_all
+    Settings.unload!
+    html = ScanController.renderer.new('HTTP_USER_AGENT' => DESKTOP).render(inline: TEMPLATE)
+    assert_equal 'kp', html[/\[type:(\w*)\]/, 1]
   end
 
-  test "a forced mode wins over the browser" do
-    Settings.datawedge_scan_mode = "kp"
-    assert_equal "kp", detected_type(render_for(ANDROID_MOBILE))
+  test 'DEC-012 the setting is case-insensitive and an unknown value means keyboard, with a warning' do
+    assert_equal 'ws', detected('AUTO', ANDROID_MOBILE)
+    assert_equal 'kp', detected(' Kp ', ANDROID_MOBILE)
+    assert_equal 'ws', detected('WS', DESKTOP)
 
-    Settings.datawedge_scan_mode = "ws"
-    assert_equal "ws", detected_type(render_for(DESKTOP))
+    log = StringIO.new
+    previous = Rails.logger
+    Rails.logger = ActiveSupport::Logger.new(log)
+    assert_equal 'kp', detected('foo', ANDROID_MOBILE)
+    assert_includes render_page('<%= render "higher_level/barcode_simple_scan" %>', mode: 'foo'),
+                    'function manageScannedKeystrokes('
+    assert_includes log.string, 'main.datawedge_scan_mode "foo" is not auto, kp or ws: using kp'
+  ensure
+    Rails.logger = previous if previous
   end
 end
