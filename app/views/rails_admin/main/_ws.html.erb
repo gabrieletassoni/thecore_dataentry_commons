@@ -1,21 +1,13 @@
 <input id="label-type" name="label-type" type="hidden"/>
 <script>
-  //  Proof of concept to control DataWedge via Web Sockets
-  var msg_input_plugin_enable = {
-    "action": "com.symbol.datawedge.api.ACTION_SCANNERINPUTPLUGIN",
-    "extra_key": "com.symbol.datawedge.api.EXTRA_PARAMETER",
-    "extra_value": "ENABLE_PLUGIN"
-  };
-  var msg_input_plugin_disable = {
-    "action": "com.symbol.datawedge.api.ACTION_SCANNERINPUTPLUGIN",
-    "extra_key": "com.symbol.datawedge.api.EXTRA_PARAMETER",
-    "extra_value": "DISABLE_PLUGIN"
-  };
-
   // WEBSOCKET ----------------------------------------------------------------------------------
   var socketClosed = true;
-  var address = "127.0.0.1";
-  var port = "12345";
+  // The DataWedge bridge on the device: settings main.datawedge_ws_address and
+  // main.datawedge_ws_port, 127.0.0.1:12345 when blank (DEC-018).
+  var address = <%= raw ThecoreDataentryCommons.ws_address(Settings.datawedge_ws_address).to_json %>;
+  var port = <%= raw ThecoreDataentryCommons.ws_port(Settings.datawedge_ws_port).to_json %>;
+  var ws;
+  var wsPoller;
 
   function socketOnError() {
     console.log("Error");
@@ -60,16 +52,6 @@
   function setSocketStatus(origin, to) {
     $('#connection').removeClass(origin).addClass(to);
   }
-  // function sendMessageToServer(json_msg) {
-  //   if (socketClosed) {
-  //     init();
-  //   } else {
-  //     ws.send(JSON.stringify(json_msg), function (error) {
-  //       socketOnError();
-  //     });
-  //   }
-  // }
-
   function tryInit() {
     // Solo se la socket è chiusa e siamo in ambiente android
     if (socketClosed) {
@@ -82,10 +64,15 @@
     var ua = navigator.userAgent.toLowerCase();
     isAndroid = ua.indexOf("android") > -1; //&& ua.indexOf("mobile");
     if (isAndroid) {
-      setInterval(tryInit, 1500);
+      wsPoller = setInterval(tryInit, 1500);
     }
   }
 
+  // Once per visit of this page (DEC-008): leaving it stops the poller and closes the socket.
+  document.addEventListener("turbo:before-visit", function () {
+    clearInterval(wsPoller);
+    if (ws && !socketClosed) ws.close();
+  }, { once: true });
   document.addEventListener("turbo:load", function (event) {
       console.log("Inside WS Debug");
       <%-if (start_disabled rescue false)%>
@@ -94,5 +81,5 @@
       <%-else%>
       startWS();
       <%-end%>
-  });
+  }, { once: true });
 </script>

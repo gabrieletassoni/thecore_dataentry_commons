@@ -2,7 +2,9 @@ it:
   settings:
     names:
       datawedge_scan_mode: Modalità di Scansione (auto, kp, ws)
-      datawedge_kp_mode: Modalità di Emulazione Tastiera (keypress, keyup, keydown)
+      datawedge_kp_mode: Modalità di Emulazione Tastiera (non usata, la scansione è sempre letta su keydown)
+      datawedge_ws_address: Indirizzo WebSocket DataWedge (predefinito 127.0.0.1)
+      datawedge_ws_port: Porta WebSocket DataWedge (predefinita 12345)
   ask_yes: Si
   ask_no: Annulla
   error: Errore
