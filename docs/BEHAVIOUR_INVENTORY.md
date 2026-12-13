@@ -1,13 +1,13 @@
 # Behaviour inventory: thecore_dataentry_commons
 
 - **ATOM**: thecore_dataentry_commons, release line 3 (3.0.5)
-- **Last full audit**: none (full draft 2026-12-13, Phase B of thecore#43; to confirm)
+- **Last full audit**: 2026-12-13 (every seam confirmed by the maintainer)
 - **Seams**: [Scan screen](#scan-screen) · [Scan mode detection](#scan-mode-detection) · [Keyboard capture](#keyboard-capture) · [WebSocket capture](#websocket-capture) · [Modal interaction](#modal-interaction) · [Date picker helpers](#date-picker-helpers) · [Seeds](#seeds) · [Locales](#locales) · [Engine wiring](#engine-wiring)
 
 The functional description of this ATOM and its test backlog (thecore ADR 0013). Entries are
 drafted and confirmed seam by seam with the `behaviour-inventory` skill (thecore-skills plugin);
-only `confirmed` entries drive `/tdd`, and test names start with the entry id (prefix `DEC-`, picked
-at the adoption and used from this first draft: to confirm). Inventory, tests and code change in the same commit.
+only `confirmed` entries drive `/tdd`, and test names start with the entry id (prefix `DEC-`, confirmed by
+the maintainer on 2026-12-13). Inventory, tests and code change in the same commit.
 
 The repository has no `CLAUDE.md` and no `docs/agents/` (unlike the other ATOMs of the test
 standard): the tracker for bug tickets is assumed to be its GitHub Issues
@@ -59,33 +59,14 @@ partial).
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| DEC-001 | host contract | proposed | existing, not id-named: `test/barcode_simple_scan_test.rb` |
-| DEC-002 | host contract | proposed | none (read only) |
-| DEC-003 | host contract | proposed | none (read only) |
-| DEC-004 | security | proposed | none (read only) |
-| DEC-005 | host contract | proposed | existing, not id-named: `test/barcode_simple_scan_test.rb` |
-| DEC-006 | host contract | proposed | existing, not id-named: `test/barcode_simple_scan_test.rb` |
-| DEC-007 | other | proposed | none |
-| DEC-008 | other | proposed | none (read only) |
-
-**Open questions**
-
-1. DEC-004, the scan answer's `barcode` is inserted as HTML (`$("<span>" + data.barcode + "</span>")`)
-   and `info` with `.html()`. thecore_example_check_items echoes `params[:barcode]` back, so a label whose
-   barcode encodes `<img src=x onerror=…>` (Code 128 and QR carry any ASCII) runs script in the
-   operator's RailsAdmin session when scanned. Options: (a) keep (the callers must escape);
-   **(b) ★ recommended**: build the span with `.text(data.barcode)` (same visible text for every real
-   barcode) and keep `info` as HTML, documenting that `info` must be escaped by the caller (it is
-   "already formatted from the controller"); (c) treat `info` as text too (breaks callers that send
-   formatted HTML).
-2. DEC-008, the scripts register a `turbo:load` listener on `document` each time the page body runs
-   (two per screen: the screen's and the `kp`/`ws` one). With Turbo Drive, a listener added on one visit
-   stays for every later page: after a scan page, other RailsAdmin pages may still capture the keyboard
-   (`$(window).off('keydown')` removes RailsAdmin's own handlers too) and start the WebSocket poller.
-   Not verified in a browser. Options: (a) keep; **(b) ★ recommended**: verify in a host's system test
-   (visit a scan page, then another page and type into a filter field), and if confirmed register the
-   listeners with `{ once: true }` and remove the key and interval handlers on `turbo:before-visit`;
-   (c) mark the scan pages `data-turbo="false"` (full reloads, slower).
+| DEC-001 | host contract | confirmed | existing, not id-named: `test/barcode_simple_scan_test.rb` |
+| DEC-002 | host contract | confirmed | none (read only) |
+| DEC-003 | host contract | confirmed | none (read only) |
+| DEC-004 | security | disputed: [#2](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/2) | none (read only) |
+| DEC-005 | host contract | confirmed | existing, not id-named: `test/barcode_simple_scan_test.rb` |
+| DEC-006 | host contract | confirmed | existing, not id-named: `test/barcode_simple_scan_test.rb` |
+| DEC-007 | other | confirmed | none |
+| DEC-008 | other | disputed: [#3](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/3) | none (read only) |
 
 **DEC-001 The screen's parts.** Given the scan mode `kp` and a desktop browser, when
 `render "higher_level/barcode_simple_scan"` inside a RailsAdmin action, then the page has `#barcode`
@@ -105,9 +86,9 @@ starts as `{}`; a caller page may fill it) (read only; the URL in the probe is `
 re-enabled and emptied (`cleanBarcode` true), and the caller's `barcodeScannedThen(appended)` runs
 (read only).
 
-**DEC-004 Scan data is inserted as HTML.** Given an answer whose `barcode` is
+**DEC-004 Scan data is inserted as HTML.** *Today*: Given an answer whose `barcode` is
 `<img src=x onerror=alert(1)>`, then the browser parses it as markup inside `#data-content` (read only,
-from `contentHtmlString`); `info` too. Open question 1.
+from `contentHtmlString`); `info` too. *Intended* (maintainer, 2026-12-13, [#2](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/2)): the barcode is set with `.text(data.barcode)` inside the span (the markup shows as text); `info` stays HTML and escaping it is the caller's responsibility (documented).
 
 **DEC-005 A rejected scan opens the error modal.** Given the GET answers non-2xx with JSON
 `{error, primary_btn?, secondary_btn?}`, then the modal opens titled `Error` with `error` as body; when
@@ -130,9 +111,8 @@ starts keyboard capture nor the WebSocket (the caller enables them later); given
 default), `dataAction.init()` is not called and `#data-action` is never shown or hidden. Rendered sizes
 in the probe: 11,595 bytes (`kp`), 12,371 (`ws`), 11,544 (`start_disabled`), 11,690 (`hide_action: false`).
 
-**DEC-008 Page listeners.** Given the screen, then its scripts add two `turbo:load` listeners on
-`document` (the screen's and the capture partial's) every time the body runs (read only). Open
-question 2.
+**DEC-008 Page listeners.** *Today*: Given the screen, then its scripts add two `turbo:load` listeners on
+`document` (the screen's and the capture partial's) every time the body runs (read only). *Intended* (maintainer, 2026-12-13, [#3](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/3)): verified in a host system test; if confirmed, the listeners are registered with `{ once: true }` and the key handler, the WebSocket poller and the send handler are removed on `turbo:before-visit`.
 
 ## Scan mode detection
 
@@ -142,21 +122,10 @@ then renders the partial named `@type` (`kp` when blank).
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| DEC-009 | host contract | proposed | existing, not id-named: `test/scan_mode_detection_test.rb` |
-| DEC-010 | host contract | proposed | existing, not id-named: `test/scan_mode_detection_test.rb` |
-| DEC-011 | other | proposed | none |
-| DEC-012 | other | proposed | none |
-
-**Open questions**
-
-1. DEC-010, `auto` picks the WebSocket only for a user agent with both `android` and `mobile`: a Zebra
-   Android tablet (`ET51`, no `Mobile` in its user agent) gets keyboard mode although it runs DataWedge.
-   Options: **(a) ★ recommended**: keep (keyboard emulation is DataWedge's default output and works on
-   tablets; a site that wants `ws` sets it); (b) `android` alone selects `ws`.
-2. DEC-012, a setting that is not `auto`, `kp`, `ws` or blank (`AUTO`, `foo`, a typo in RailsAdmin's
-   settings) makes every scan page a 500 (`Missing partial rails_admin/main/_foo`), and the value is used
-   as a partial name. Options: (a) keep; **(b) ★ recommended**: compare case-insensitively and treat any
-   unknown value as `kp`, logging a warning; (c) validate the setting when saved (needs thecore_settings).
+| DEC-009 | host contract | confirmed | existing, not id-named: `test/scan_mode_detection_test.rb` |
+| DEC-010 | host contract | confirmed | existing, not id-named: `test/scan_mode_detection_test.rb` |
+| DEC-011 | other | disputed: [#4](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/4) | none |
+| DEC-012 | other | disputed: [#4](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/4) | none |
 
 **DEC-009 Auto mode.** Given `datawedge_scan_mode` `auto`, then `@type` is `ws` for the user agent
 `Mozilla/5.0 (Linux; Android 11; TC52) … Chrome/120.0.0.0 Mobile Safari/537.36` (`browser.meta`
@@ -166,12 +135,12 @@ then renders the partial named `@type` (`kp` when blank).
 **DEC-010 A forced mode wins.** Given `datawedge_scan_mode` `kp` (or `ws`), then `@type` is `kp` (or
 `ws`) for every user agent above.
 
-**DEC-011 No setting means keyboard.** Given no `datawedge_scan_mode` row, or the value `""`, then
-`@type` is `nil` or `""` and the keyboard partial is rendered (`@type.presence || "kp"`).
+**DEC-011 No setting means keyboard.** *Today*: Given no `datawedge_scan_mode` row, or the value `""`, then
+`@type` is `nil` or `""` and the keyboard partial is rendered (`@type.presence || "kp"`). *Intended* (maintainer, 2026-12-13, [#4](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/4)): `@type` is `"kp"` for a missing or blank setting.
 
-**DEC-012 Any other value is a partial name.** Given `AUTO` or `foo`, then `@type` is that value for
+**DEC-012 Any other value is a partial name.** *Today*: Given `AUTO` or `foo`, then `@type` is that value for
 every user agent, and rendering the screen raises `ActionView::Template::Error` ("Missing partial
-rails_admin/main/_foo …"). Open question 2.
+rails_admin/main/_foo …"). *Intended* (maintainer, 2026-12-13, [#4](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/4)): the value is compared case-insensitively and stripped (`AUTO` is `auto`, ` Kp ` is `kp`); any other value means `kp` and logs a warning naming it.
 
 ## Keyboard capture
 
@@ -181,36 +150,22 @@ written into the script.
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| DEC-013 | host contract | proposed | none (read only) |
-| DEC-014 | other | proposed | none (read only) |
-| DEC-015 | other | proposed | none |
-
-**Open questions**
-
-1. DEC-014, the capture takes every printable key on the whole page and calls `preventDefault`, so no
-   other input on a scan page can be typed into (a caller's quantity or note field), and on
-   `turbo:load` it removes every `keydown` handler on `window`, RailsAdmin's included. Options:
-   **(a) ★ recommended**: keep the capture but skip it when the event target is an `input`, `textarea`
-   or `select` other than `#barcode`, and remove only its own handler (`$(window).off('keydown',
-   manageScannedKeystrokes)`); (b) keep.
-2. DEC-015, `datawedge_kp_mode` (`keypress`, `keyup`, `keydown`, as its label says) is only used to
-   unbind events: the capture always listens to `keydown`. Options: (a) keep the setting as is;
-   **(b) ★ recommended**: drop the setting from the label's promise (document that the capture is always
-   `keydown`) and leave the seed in place for compatibility; (c) honour it (listen to the configured
-   event).
+| DEC-013 | host contract | confirmed | none (read only) |
+| DEC-014 | other | disputed: [#5](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/5) | none (read only) |
+| DEC-015 | other | disputed: [#6](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/6) | none |
 
 **DEC-013 Keys are collected into the field.** Given the keyboard screen, when the scanner types
 `8273878337383` then Enter, then each digit, letter, space, numpad key and `;=,-./\`[\]'` (without Ctrl
 or Alt) is appended to `#barcode`, Enter clicks `#send`, Ctrl+Space clicks `#data-action`; those keys
 are prevented and do not propagate; the field gets the focus on `turbo:load` (read only).
 
-**DEC-014 The capture owns the page's keyboard.** Given the keyboard screen, then on `turbo:load` it
+**DEC-014 The capture owns the page's keyboard.** *Today*: Given the keyboard screen, then on `turbo:load` it
 runs `$(window).off('keydown')` (every handler), unbinds `kpMode` events from `document` and `#barcode`,
-and binds `manageScannedKeystrokes` to `window` unless `start_disabled` (read only). Open question 1.
+and binds `manageScannedKeystrokes` to `window` unless `start_disabled` (read only). *Intended* (maintainer, 2026-12-13, [#5](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/5)): keys whose target is an `input`, `textarea` or `select` other than `#barcode` are left alone, and the partial removes only its own handler (`$(window).off('keydown', manageScannedKeystrokes)`).
 
-**DEC-015 The keyboard mode setting.** Given `datawedge_kp_mode` `key"press</script>`, then the script
+**DEC-015 The keyboard mode setting.** *Today*: Given `datawedge_kp_mode` `key"press</script>`, then the script
 reads `var kpMode = "key&quot;press&lt;/script&gt;";` (HTML-escaped, so it cannot close the script; the
-JavaScript string keeps the entities); the value only names events to unbind. Open question 2.
+JavaScript string keeps the entities); the value only names events to unbind. *Intended* (maintainer, 2026-12-13, [#6](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/6)): the scripts no longer read the setting; its label and the README say the capture is always `keydown`; the seed stays.
 
 ## WebSocket capture
 
@@ -219,20 +174,10 @@ device, `ws://127.0.0.1:12345/`, a hidden `#label-type`, and the `#connection` b
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| DEC-016 | external integrations | proposed | none (read only) |
-| DEC-017 | external integrations | proposed | existing, not id-named: `test/barcode_simple_scan_test.rb` |
-| DEC-018 | security | proposed | none (read only) |
-| DEC-019 | other | proposed | none |
-
-**Open questions**
-
-1. DEC-018, any app on the device that listens on `127.0.0.1:12345` can type barcodes into the page,
-   and the address and port are fixed in the script. Options: **(a) ★ recommended**: keep (the device is
-   managed, the bridge is the site's own) and make address and port settings with today's values as
-   defaults; (b) keep as is.
-2. DEC-019, the `msg_input_plugin_enable` / `msg_input_plugin_disable` DataWedge commands are declared
-   but never sent (the sender is commented out). Options: **(a) ★ recommended**: delete the dead
-   declarations; (b) keep for a future scanner control.
+| DEC-016 | external integrations | confirmed | none (read only) |
+| DEC-017 | external integrations | confirmed | existing, not id-named: `test/barcode_simple_scan_test.rb` |
+| DEC-018 | security | disputed: [#7](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/7) | none (read only) |
+| DEC-019 | other | disputed: [#8](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/8) | none |
 
 **DEC-016 The bridge connection.** Given the WebSocket screen on a browser whose user agent contains
 `android`, when `turbo:load` fires (and not `start_disabled`), then every 1.5 s, while the socket is
@@ -244,12 +189,11 @@ then `input[name=barcode]` is `8273878337383`, `#label-type` is `LABEL-TYPE-EAN1
 clicked; a message not matching `/Barcode \((.*)\) \[(.*)\]/` is ignored with a console warning (read
 only; the test checks the guard is rendered).
 
-**DEC-018 Fixed local endpoint.** Given the WebSocket screen, then the script holds
-`var address = "127.0.0.1";` and `var port = "12345";` and trusts every matching message as a scan.
-Open question 1.
+**DEC-018 Fixed local endpoint.** *Today*: Given the WebSocket screen, then the script holds
+`var address = "127.0.0.1";` and `var port = "12345";` and trusts every matching message as a scan. *Intended* (maintainer, 2026-12-13, [#7](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/7)): address and port come from the settings `main.datawedge_ws_address` and `main.datawedge_ws_port` (defaults `127.0.0.1` and `12345` when blank), JSON-encoded into the script.
 
-**DEC-019 Unused DataWedge commands.** The script declares the `ACTION_SCANNERINPUTPLUGIN`
-enable/disable messages and never sends them (read only). Open question 2.
+**DEC-019 Unused DataWedge commands.** *Today*: The script declares the `ACTION_SCANNERINPUTPLUGIN`
+enable/disable messages and never sends them (read only). *Intended* (maintainer, 2026-12-13, [#8](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/8)): drop: the declarations are deleted.
 
 ## Modal interaction
 
@@ -260,9 +204,9 @@ enable/disable messages and never sends them (read only). Open question 2.
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| DEC-020 | host contract | proposed | existing, not id-named: `test/barcode_simple_scan_test.rb` |
-| DEC-021 | other | proposed | existing, not id-named: `test/barcode_simple_scan_test.rb` |
-| DEC-022 | other | proposed | none (read only) |
+| DEC-020 | host contract | confirmed | existing, not id-named: `test/barcode_simple_scan_test.rb` |
+| DEC-021 | other | confirmed | existing, not id-named: `test/barcode_simple_scan_test.rb` |
+| DEC-022 | other | confirmed | none (read only) |
 
 **DEC-020 Once per page.** Given the scan screen and then `render "rails_admin/main/modal_interaction"`
 in the same page, then the page has one `id="modal-interaction"` and one `function openModal(`.
@@ -284,17 +228,11 @@ hidden (read only).
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| DEC-023 | other | proposed | none |
+| DEC-023 | other | disputed: [#8](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/8) | none |
 
-**Open questions**
-
-1. DEC-023, no host or ATOM renders this partial, and RailsAdmin 3 ships no `datetimepicker` jQuery
-   plugin (it uses flatpickr), so the helpers would throw if called. Options: **(a) ★ recommended**:
-   delete the partial (no caller in any release/3 host); (b) keep it and port it to flatpickr.
-
-**DEC-023 The helpers render.** Given `render "thecore_utils/html_helpers"`, then the page defines
+**DEC-023 The helpers render.** *Today*: Given `render "thecore_utils/html_helpers"`, then the page defines
 `function buildDTPicker(` and `function buildDatePicker(` with the locale `I18n.locale`; calling them
-needs a `$.fn.datetimepicker` the hosts do not load (read only). Open question 1.
+needs a `$.fn.datetimepicker` the hosts do not load (read only). *Intended* (maintainer, 2026-12-13, [#8](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/8)): drop: the partial is deleted.
 
 ## Seeds
 
@@ -303,12 +241,12 @@ two settings of namespace `main` through thecore_auth_commons' `Thecore::Seed.sa
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| DEC-024 | host contract | proposed | existing, not id-named: `test/seeds_test.rb` |
-| DEC-025 | data integrity | proposed | existing, not id-named: `test/seeds_test.rb` (scan mode only) |
+| DEC-024 | host contract | disputed: [#7](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/7) | existing, not id-named: `test/seeds_test.rb` |
+| DEC-025 | data integrity | confirmed | existing, not id-named: `test/seeds_test.rb` (scan mode only) |
 
-**DEC-024 The defaults.** Given neither setting exists, when the seeds run, then `main.datawedge_kp_mode`
+**DEC-024 The defaults.** *Today*: Given neither setting exists, when the seeds run, then `main.datawedge_kp_mode`
 is `"keypress"` and `main.datawedge_scan_mode` is `"auto"`, and the output is
-`Loading ThecoreDataentryCommons seeds` followed by one `Seed setting main: <key> written` line each.
+`Loading ThecoreDataentryCommons seeds` followed by one `Seed setting main: <key> written` line each. *Intended* (maintainer, 2026-12-13, [#7](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/7)): the seeds also write `main.datawedge_ws_address` `"127.0.0.1"` and `main.datawedge_ws_port` `"12345"`.
 
 **DEC-025 A value already set is kept.** Given `datawedge_kp_mode` already `"keydown"` and no scan
 mode, when the seeds run, then the output says `Seed setting main: datawedge_kp_mode kept` and
@@ -324,8 +262,8 @@ settings' labels.
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| DEC-026 | host contract | proposed | existing, not id-named: `test/locales_test.rb` |
-| DEC-027 | other | proposed | existing, not id-named: `test/locales_test.rb` |
+| DEC-026 | host contract | confirmed | existing, not id-named: `test/locales_test.rb` |
+| DEC-027 | other | disputed: [#6](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/6) | existing, not id-named: `test/locales_test.rb` |
 
 **DEC-026 The texts.** Given `en`, then `ask_yes`, `ask_no`, `error`, `success`, `question`,
 `manual_barcode`, `barcode_found`, `barcode_cannot_be_empty`, `send`, `loading` are `Yes`, `Cancel`,
@@ -334,10 +272,10 @@ settings' labels.
 `Domanda`, `Inserimento Manuale`, `Il codice a barre letto è stato trovato`, `Il codice a barre letto
 non può essere vuoto`, `Invia`, `Caricamento`, and `Elabora`.
 
-**DEC-027 Setting labels and parity.** Given `en`, then `settings.names.datawedge_scan_mode` is
+**DEC-027 Setting labels and parity.** *Today*: Given `en`, then `settings.names.datawedge_scan_mode` is
 `Scan Mode (auto, kp, ws)` and `settings.names.datawedge_kp_mode` is
 `Keyboard Emulator Mode (keypress, keyup, keydown)` (`Modalità di Scansione (auto, kp, ws)` in `it`);
-both files have the same keys and every value is a non-empty String.
+both files have the same keys and every value is a non-empty String. *Intended* (maintainer, 2026-12-13, [#6](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/6)): the `datawedge_kp_mode` label says the setting is unused and the capture always listens to `keydown`.
 
 ## Engine wiring
 
@@ -348,29 +286,15 @@ the gemspec (`rails >= 8.1, < 8.2`, `thecore_ui_rails_admin ~> 3.0`, `browser ~>
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| DEC-028 | host contract | proposed | existing, not id-named: `test/dummy_boot_smoke_test.rb` |
-| DEC-029 | other | proposed | none |
-
-**Open questions**
-
-1. DEC-029, the gem ships no `db/migrate`, yet the initializer appends `<gem>/db/migrate` to the host's
-   migration paths; the README is the Rails plugin template (`ThecoreDatawedgeWebsocketHelpers`, "How to
-   use my plugin"); the repository has no `CLAUDE.md` / `docs/agents/`. Options: **(a) ★ recommended**:
-   delete the initializer, write a short README (the partials, their locals, the two settings) and add
-   the standard `CLAUDE.md` and `docs/agents/` (tracker: GitHub Issues); (b) keep.
-2. The partials are found by name because the engine is not isolated and they live under
-   `rails_admin/main/` (a caller's `render "dataentry_commons_data_container"` resolves there):
-   a host or ATOM with a partial of the same name wins or loses by load order. Options:
-   **(a) ★ recommended**: keep (renaming breaks thecore_example_check_items and thecore_tracker_tracks);
-   (b) move them under `thecore_dataentry_commons/` and keep thin aliases for one release line.
+| DEC-028 | host contract | confirmed | existing, not id-named: `test/dummy_boot_smoke_test.rb` |
+| DEC-029 | other | disputed: [#9](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/9) | none |
 
 **DEC-028 Requiring the gem.** Given a host with the gem, when Bundler requires it, then
 `thecore_ui_rails_admin`, `Browser` and `ThecoreDataentryCommons::Engine` are loaded and the engine is
 among `Rails.application.railties`; the gem draws no route.
 
-**DEC-029 An empty migrations path.** Given the app booted, then
-`Rails.application.config.paths["db/migrate"]` includes `<gem root>/db/migrate`, which does not exist.
-Open question 1.
+**DEC-029 An empty migrations path.** *Today*: Given the app booted, then
+`Rails.application.config.paths["db/migrate"]` includes `<gem root>/db/migrate`, which does not exist. *Intended* (maintainer, 2026-12-13, [#9](https://github.com/gabrieletassoni/thecore_dataentry_commons/issues/9)): the initializer is deleted; a short README, the standard `CLAUDE.md` and `docs/agents/` are added.
 
 ## Optional integrations
 
