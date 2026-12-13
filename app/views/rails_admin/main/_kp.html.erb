@@ -1,92 +1,54 @@
 <script>
-  // function keypressAndReturn(event) {
-  //   // Capture all the keypresses and if they are a return, 
-  //   // then "click" the send button
-  //   var keycode = (event.keyCode ? event.keyCode : event.which);
-  //   if (keycode == '13') {
-  //     $("#send").click();
-  //     return true;
-  //   }
-  //   return false;
-  // }
-  var kpMode = "<%= Settings.datawedge_kp_mode %>";
-  // var clickedBtn; var code; Gestisco il keypress sull'input
-  // $("#barcode").on(kpMode, keypressAndReturn);
-
-  // var clickedBtn; var code; Gestisco il keypress sull'input
+  // Keyboard capture, for a scanner in keyboard emulation: it always listens to keydown (the
+  // setting main.datawedge_kp_mode is no longer read, DEC-015). Printable keys go into #barcode,
+  // Enter clicks #send, Ctrl+Space clicks #data-action. Keys typed into another input, textarea or
+  // select of the page are left alone (DEC-014).
   function manageScannedKeystrokes(event) {
+    const target = event.target;
+    if (target && target.id !== "barcode" && $(target).is("input, textarea, select")) return;
+
     const keycode = (event.keyCode ? event.keyCode : event.which);
-    const valid = !event.ctrlKey && !event.altKey && 
+    const valid = !event.ctrlKey && !event.altKey &&
       ((keycode > 47 && keycode < 58) || // number keys
         keycode == 32 || // spacebar
         (keycode > 64 && keycode < 91)   || // letter keys
         (keycode > 95 && keycode < 112)  || // numpad keys
         (keycode > 185 && keycode < 193) || // ;=,-./` (in order)
         (keycode > 218 && keycode < 223));   // [\]' (in order)
-    // console.log(`Is it Valid? ${valid}`);
     let prevent = false;
     if (event.ctrlKey && keycode == '32') {
-      // Invia il form secondario
-      console.log("Send secondary form");
+      // The data action (secondary form)
       $("#data-action").click();
       prevent = true;
-      //return true;
     } else if (keycode == '13') {
-      // Invia il form principale
-      console.log("Send main form");
+      // Send the scan (main form)
       $("#send").click();
       prevent = true;
-    } else if (valid) { // if (event.target.id != "barcode")
-      // Scrivilo nell'input field (accumulando)
-      // console.log("Write to the field");
+    } else if (valid) {
+      // Accumulate the key in the field
       $("#barcode").val(function (index, val) {
-        // Write
         return val + event.key;
       });
       prevent = true;
     }
-    
+
     if (prevent) {
       event.stopPropagation();
       event.preventDefault();
     }
   }
 
-  // function enableKSCapture(){
-  //   console.log("Enabling keypress capture");
-  //   $(document).off(kpMode, manageScannedKeystrokes);
-  //   $(document).on(kpMode, manageScannedKeystrokes);
-  //   $("#barcode").off(kpMode, manageScannedKeystrokes);
-  // }
-  // function disableKSCapture(){
-  //   console.log("Disabling keypress capture");
-  //   $(document).off(kpMode, manageScannedKeystrokes);
-  //   $("#barcode").off(kpMode, manageScannedKeystrokes);
-  //   $("#barcode").on(kpMode, manageScannedKeystrokes);
-  // }
-
-  // function startKSCapture() {
-  //   enableKSCapture();
-  //   // Se $("#barcode") si becca il focus, elimino il keypress
-  //   // $("#barcode").focusin(disableKSCapture);
-  //   // $("#barcode").focusout(enableKSCapture);
-  // }
-
-  // $("#send").focus();
-  // Init
-  // Disabling any previously defined keypress event
+  // Once per visit of this page (DEC-008), and only this partial's own handler is added or removed
+  // (DEC-014): leaving the page gives the keyboard back.
+  document.addEventListener("turbo:before-visit", function () {
+    $(window).off('keydown', manageScannedKeystrokes);
+  }, { once: true });
   document.addEventListener("turbo:load", function (event) {
     console.log("Inside KP Debug");
-    $(window).off('keydown');
-    $(document).off(kpMode);
-    $("#barcode").off(kpMode);
+    $(window).off('keydown', manageScannedKeystrokes);
     $("#barcode").focus();
-    // Enabling keypress event only for this page
-    <%-if (start_disabled rescue false)%>
-    // disableKSCapture();
-    <%-else%>
+    <%-unless (start_disabled rescue false)%>
     $(window).on('keydown', manageScannedKeystrokes);
-    // startKSCapture();
     <%-end%>
-  });
+  }, { once: true });
 </script>

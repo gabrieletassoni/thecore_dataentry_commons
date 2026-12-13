@@ -44,13 +44,14 @@ var dataAction = {
             '</div>'
         ].join("\n"));
         $("#info-container").append(dataActionHtml);
-        // $("#data-action").click(dataAction.run);
     },
 
     dispose: function() {
         $("#data-action-container").remove();
-        $(window).off('keydown');
-        if (typeof manageScannedKeystrokes === "function") $(window).on('keydown', manageScannedKeystrokes);
+        if (typeof manageScannedKeystrokes === "function") {
+            $(window).off('keydown', manageScannedKeystrokes);
+            $(window).on('keydown', manageScannedKeystrokes);
+        }
     }
 }
 </script>
