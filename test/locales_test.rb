@@ -37,10 +37,34 @@ class LocalesTest < ActiveSupport::TestCase
     end
   end
 
-  test "the confirmation buttons are translated as text" do
-    assert_equal "Yes", I18n.t(:ask_yes, locale: :en)
-    assert_equal "Si", I18n.t(:ask_yes, locale: :it)
-    assert_equal "Process", I18n.t("barcode.action.name", locale: :en)
-    assert_equal "Elabora", I18n.t("barcode.action.name", locale: :it)
+  TEXTS = {
+    en: %w[Yes Cancel Error Success Question] + ['Manual input', 'Barcode found', 'Barcode cannot be empty', 'Send',
+                                                 'Loading', 'Process'],
+    it: %w[Si Annulla Errore Successo Domanda] +
+        ['Inserimento Manuale', 'Il codice a barre letto è stato trovato',
+         'Il codice a barre letto non può essere vuoto', 'Invia', 'Caricamento', 'Elabora']
+  }.freeze
+  KEYS = %w[ask_yes ask_no error success question manual_barcode barcode_found barcode_cannot_be_empty send loading
+            barcode.action.name].freeze
+
+  test "DEC-026 the texts" do
+    TEXTS.each do |locale, texts|
+      assert_equal texts, KEYS.map { |key| I18n.t(key, locale: locale) }, locale
+    end
+  end
+
+  test "DEC-027 setting labels and parity" do
+    assert_equal "Scan Mode (auto, kp, ws)", I18n.t("settings.names.datawedge_scan_mode", locale: :en)
+    assert_equal "Modalità di Scansione (auto, kp, ws)", I18n.t("settings.names.datawedge_scan_mode", locale: :it)
+    assert_equal "Keyboard Emulator Mode (not used, scans are always read on keydown)",
+                 I18n.t("settings.names.datawedge_kp_mode", locale: :en)
+    assert_equal "Modalità di Emulazione Tastiera (non usata, la scansione è sempre letta su keydown)",
+                 I18n.t("settings.names.datawedge_kp_mode", locale: :it)
+    assert_equal "DataWedge WebSocket address (default 127.0.0.1)",
+                 I18n.t("settings.names.datawedge_ws_address", locale: :en)
+    assert_equal "Porta WebSocket DataWedge (predefinita 12345)",
+                 I18n.t("settings.names.datawedge_ws_port", locale: :it)
+    en, it = translations.values_at("en", "it")
+    assert_equal en.keys.sort, it.keys.sort
   end
 end

@@ -2,7 +2,9 @@ en:
   settings:
     names:
       datawedge_scan_mode: Scan Mode (auto, kp, ws)
-      datawedge_kp_mode: Keyboard Emulator Mode (keypress, keyup, keydown)
+      datawedge_kp_mode: Keyboard Emulator Mode (not used, scans are always read on keydown)
+      datawedge_ws_address: DataWedge WebSocket address (default 127.0.0.1)
+      datawedge_ws_port: DataWedge WebSocket port (default 12345)
   ask_yes: "Yes"
   ask_no: Cancel
   error: Error
