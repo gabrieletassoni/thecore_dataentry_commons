@@ -544,3 +544,6 @@ ASALocalRun/
 
 # RuboCop: the ATOM CI line base, downloaded by rubocop from inherit_from.
 .rubocop-https*
+
+# Dummy app runtime files: Rails writes its throwaway local_secret.txt there
+/test/dummy/tmp/
